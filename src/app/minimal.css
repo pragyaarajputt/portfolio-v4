@@ -1169,12 +1169,18 @@ body {
 }
 
 /* Cards: tilt toward the pointer, slow image zoom */
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+@media (prefers-reduced-motion: no-preference) {
   .m-card {
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition: transform 0.25s ease, box-shadow 0.25s ease;
     will-change: transform;
   }
+  .m-card-art img,
+  .m-card-art video {
+    transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
   .m-card:hover {
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02), 0 34px 60px -30px rgba(20, 24, 60, 0.45);
   }
@@ -1253,11 +1259,139 @@ body {
   .m-bigname { padding: 28px 16px 0; }
   .m-ribbon { padding: 12px 0; }
 }
-@media (max-width: 700px) {
-  .m-scribble { white-space: normal; display: inline; }
-  .m-scribble svg { display: none; }
-}
 .m-bigname {
   line-height: 1.05;
   padding-bottom: 0.12em;
+}
+
+/* ── Mobile parity: the same journey and effects on phones and tablets ─────────────────────── */
+/* The pinned panel uses the small viewport height so it does not jump when the address bar hides. */
+.m-rail.is-animated .m-sticky {
+  height: 100svh;
+}
+
+/* Touch screens: the card in the middle of the screen gets what hover gives on a desktop. */
+@media (prefers-reduced-motion: no-preference) and (hover: none) {
+  .m-card {
+    transition: transform 0.18s ease-out, box-shadow 0.3s ease;
+  }
+  .m-card.is-focus {
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02), 0 34px 60px -30px rgba(20, 24, 60, 0.45);
+  }
+  .m-card.is-focus .m-card-art img,
+  .m-card.is-focus .m-card-art video {
+    transform: scale(1.05);
+  }
+  /* A press stands in for hover on the About tiles and the contact badge. */
+  .a-tile:active {
+    transform: translateY(-3px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03), 0 26px 50px -26px rgba(20, 20, 40, 0.4);
+  }
+  .a-contact:active .a-badge {
+    transform: rotate(4deg) scale(1.04);
+    transition: transform 0.4s ease;
+  }
+}
+
+/* Phone and tablet sizes for the sideways journey. */
+@media (max-width: 899px) {
+  .m-rail.is-animated .m-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 22px;
+    padding: 12svh 20px 0;
+  }
+  .m-rail.is-animated .m-hero h1 {
+    font-size: clamp(34px, 9.6vw, 56px);
+  }
+  .m-rail.is-animated .m-hero-side {
+    max-width: 320px;
+    padding-bottom: 0;
+  }
+  .m-rail.is-animated .m-work-title {
+    margin: 12svh 28px 0 4px;
+    font-size: clamp(34px, 9.6vw, 56px);
+  }
+  .m-rail.is-animated .m-cards {
+    gap: 16px;
+    margin-top: 7svh;
+    padding-right: 14vw;
+  }
+  .m-rail.is-animated .m-card {
+    flex-basis: min(300px, 78vw);
+    height: min(420px, 51svh);
+  }
+  .m-rail.is-animated .m-card-body {
+    padding: 14px 16px 14px;
+  }
+  .m-rail.is-animated .m-card-body h3 {
+    font-size: 21px;
+    margin: 2px 0 6px;
+  }
+  .m-rail.is-animated .m-card-body p {
+    font-size: 14px;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .m-rail.is-animated .m-pipeline {
+    height: 34svh;
+    padding: 0 18px 5svh;
+  }
+  .m-pipeline ol {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  .m-pipeline li {
+    gap: 5px;
+  }
+  .m-stop {
+    width: 7px;
+    height: 7px;
+  }
+  /* One caption at a time on narrow screens, so they never overlap. */
+  .m-rail.is-animated .m-pipeline li.is-on:not(.is-now) .m-note {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  .m-note {
+    bottom: calc(100% + 28px);
+    font-size: 11px;
+  }
+  .m-pipeline li:nth-child(n + 4) .m-note {
+    left: auto;
+    right: 0;
+  }
+}
+/* Small phones: tighter card text so nothing collides. */
+@media (max-width: 899px) and (max-height: 680px) {
+  .m-rail.is-animated .m-card { height: 54svh; }
+  .m-rail.is-animated .m-card-art { height: 32%; }
+  .m-rail.is-animated .m-card-body h3 { font-size: 19px; }
+  .m-rail.is-animated .m-card-body p { font-size: 13.5px; -webkit-line-clamp: 3; }
+  .m-rail.is-animated .m-card .m-pill { min-height: 32px; padding: 0 11px; font-size: 13px; }
+  .m-rail.is-animated .m-card .m-status { font-size: 12px; }
+  .m-rail.is-animated .m-cards { margin-top: 5svh; }
+}
+/* Short phones in landscape: keep the cards clear of the pipeline. */
+@media (max-width: 899px) and (max-height: 520px) {
+  .m-rail.is-animated .m-hero { padding-top: 6svh; }
+  .m-rail.is-animated .m-work-title { margin-top: 6svh; }
+  .m-rail.is-animated .m-cards { margin-top: 2svh; }
+  .m-rail.is-animated .m-card { height: 58svh; }
+  .m-rail.is-animated .m-pipeline { height: 26svh; padding-bottom: 3svh; }
+  .m-note { display: none; }
+}
+/* Narrow cards: keep the status on one line and let the buttons drop below it if they must. */
+@media (max-width: 899px) {
+  .m-rail.is-animated .m-card-foot {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .m-rail.is-animated .m-card .m-status {
+    white-space: nowrap;
+  }
 }

@@ -18,6 +18,23 @@ const STACK = ["React", "Next.js", "TypeScript", "Node.js", "NestJS", "PostgreSQ
 /** Card header art: the real app (video poster or screenshot) where one exists, otherwise a quiet illustration. */
 function CardArt({ p }: { p: Project }) {
   const ref = useRef<HTMLVideoElement>(null);
+  // Touch screens have no hover, so the demo plays while its card is mostly on screen instead.
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !window.matchMedia(TOUCH_MQ).matches) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) v.play().catch(() => {});
+        else {
+          v.pause();
+          v.currentTime = 0;
+        }
+      },
+      { threshold: 0.75 },
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
   if (p.video) {
     return (
       <div
@@ -129,9 +146,11 @@ function Card({ p }: { p: Project }) {
   );
 }
 
-const WIDE_MQ = "(min-width: 900px) and (prefers-reduced-motion: no-preference)";
+const MOTION_MQ = "(prefers-reduced-motion: no-preference)";
+// No hover and motion allowed: phones and tablets. Effects that follow the mouse follow the scroll here.
+const TOUCH_MQ = "(hover: none) and (prefers-reduced-motion: no-preference)";
 const subscribeWide = (cb: () => void) => {
-  const m = window.matchMedia(WIDE_MQ);
+  const m = window.matchMedia(MOTION_MQ);
   m.addEventListener("change", cb);
   return () => m.removeEventListener("change", cb);
 };
@@ -140,29 +159,55 @@ export function MinimalHome() {
   const railRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(0);
-  // Scrolling down moves the work sideways on wide screens. Phones and reduced motion get a normal swipeable row.
-  const animated = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE_MQ).matches, () => false);
+  // Scrolling down moves the work sideways, on phones as well as desktops. Reduced motion gets a normal swipeable row.
+  const animated = useSyncExternalStore(subscribeWide, () => window.matchMedia(MOTION_MQ).matches, () => false);
+  const stickyRef = useRef<HTMLDivElement>(null);
   const progress = animated ? scrolled : 1;
 
   useEffect(() => {
     const rail = railRef.current;
     const track = trackRef.current;
-    if (!rail || !track) return;
+    const sticky = stickyRef.current;
+    if (!rail || !track || !sticky) return;
+    const cards = Array.from(track.querySelectorAll<HTMLElement>(".m-card"));
     if (!animated) {
       rail.style.height = "";
       track.style.transform = "";
+      cards.forEach((c) => c.classList.remove("is-focus"));
       return;
     }
     let frame = 0;
+    const touch = window.matchMedia(TOUCH_MQ).matches;
+    // The pinned panel's own height, not window.innerHeight: on phones the address bar changes the
+    // window height while scrolling, and the panel (100svh) does not.
+    const viewH = () => sticky.clientHeight;
     const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
     const update = () => {
-      const total = rail.offsetHeight - window.innerHeight;
+      const total = rail.offsetHeight - viewH();
       const p = total > 0 ? Math.min(1, Math.max(0, -rail.getBoundingClientRect().top / total)) : 0;
       track.style.transform = `translate3d(${-p * distance()}px,0,0)`;
+      if (touch) {
+        // Without a pointer, each card leans toward the middle of the screen as it passes, and the
+        // one nearest the middle gets the lift and image zoom that hover gives on a desktop.
+        const mid = window.innerWidth / 2;
+        let nearest: HTMLElement | null = null;
+        let best = Infinity;
+        for (const c of cards) {
+          const r = c.getBoundingClientRect();
+          const off = (r.left + r.width / 2 - mid) / window.innerWidth;
+          const lean = Math.max(-1, Math.min(1, off));
+          c.style.setProperty("--ry", `${(-lean * 9).toFixed(2)}deg`);
+          if (Math.abs(off) < best) {
+            best = Math.abs(off);
+            nearest = c;
+          }
+        }
+        for (const c of cards) c.classList.toggle("is-focus", c === nearest && best < 0.45);
+      }
       setScrolled(p);
     };
     const layout = () => {
-      rail.style.height = `${distance() + window.innerHeight}px`;
+      rail.style.height = `${distance() + viewH()}px`;
       update();
     };
     const onScroll = () => {
@@ -201,7 +246,7 @@ export function MinimalHome() {
 
       <main id="top">
         <section ref={railRef} id="work" className={animated ? "m-rail is-animated" : "m-rail"} aria-label="Introduction and selected work">
-          <div className="m-sticky">
+          <div ref={stickyRef} className="m-sticky">
             <div ref={trackRef} className="m-track">
               <div className="m-hero">
                 <h1>
@@ -241,7 +286,7 @@ export function MinimalHome() {
               </div>
               <ol>
                 {STOPS.map((s, i) => (
-                  <li key={s.label} className={i <= reached ? "is-on" : ""}>
+                  <li key={s.label} className={i < reached ? "is-on" : i === reached ? "is-on is-now" : ""}>
                     <span className="m-stop" />
                     {s.label}
                     <span className="m-note">{s.note}</span>
