@@ -16,7 +16,6 @@ export function CountUp({ value }: { value: string }) {
   useEffect(() => {
     const el = ref.current;
     if (!el || target === null) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
     const io = new IntersectionObserver(
       ([e]) => {

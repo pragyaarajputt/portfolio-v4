@@ -146,9 +146,11 @@ function Card({ p }: { p: Project }) {
   );
 }
 
-const MOTION_MQ = "(prefers-reduced-motion: no-preference)";
+// Motion runs for everyone: phones in battery saver report "reduce motion", which left the site
+// static, and the owner wants phones to match the desktop.
+const MOTION_MQ = "all";
 // No hover and motion allowed: phones and tablets. Effects that follow the mouse follow the scroll here.
-const TOUCH_MQ = "(hover: none) and (prefers-reduced-motion: no-preference)";
+const TOUCH_MQ = "(hover: none)";
 const subscribeWide = (cb: () => void) => {
   const m = window.matchMedia(MOTION_MQ);
   m.addEventListener("change", cb);
@@ -159,7 +161,7 @@ export function MinimalHome() {
   const railRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(0);
-  // Scrolling down moves the work sideways, on phones as well as desktops. Reduced motion gets a normal swipeable row.
+  // Scrolling down moves the work sideways, on phones as well as desktops. (Reduced motion no longer opts out; see MOTION_MQ.)
   const animated = useSyncExternalStore(subscribeWide, () => window.matchMedia(MOTION_MQ).matches, () => false);
   const stickyRef = useRef<HTMLDivElement>(null);
   const progress = animated ? scrolled : 1;
